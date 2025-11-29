@@ -1,16 +1,18 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useContext, useState } from 'react';
-import { Alert, Button, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useColorScheme } from 'react-native';
-import RNPickerSelect from 'react-native-picker-select';
+import { Button, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { AppContext, DayData } from '../context/AppContext';
 import AdManager from './AdManager';
 import CalendarGrid from './CalendarGrid';
+import JSFallbackPicker from './JSFallbackPicker';
 
-const getMonthOptions = () => {
-  const now = new Date();
+const getMonthOptions = (centerDateStr: string) => {
+  const [year, month] = centerDateStr.split('-').map(Number);
+  const centerDate = new Date(year, month - 1, 1);
   const months = [];
-  for (let i = -1; i <= 1; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+  // Generate options for +/- 6 months from selected date
+  for (let i = -6; i <= 6; i++) {
+    const d = new Date(centerDate.getFullYear(), centerDate.getMonth() + i, 1);
     months.push({
       label: `${d.toLocaleString('default', { month: 'long' })} ${d.getFullYear()}`,
       value: `${d.getFullYear()}-${d.getMonth() + 1}`,
@@ -20,11 +22,18 @@ const getMonthOptions = () => {
 };
 
 export default function MonthlyViewScreen() {
+  const router = useRouter();
 
   // Use centralized AdManager Banner component
 
   const { settings, firstLoad, calendarData, setCalendarData } = useContext(AppContext);
-  const [selectedMonth, setSelectedMonth] = useState<string>(getMonthOptions()[1].value);
+
+  // Initialize with current month if not set
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${now.getMonth() + 1}`;
+  });
+
   const colorScheme = useColorScheme() as 'light' | 'dark';
 
   // Ensure calendarData for selectedMonth is initialized and updates on tab focus
@@ -76,19 +85,25 @@ export default function MonthlyViewScreen() {
     return (
       <View style={styles.centered}>
         <Text>Monthly View is disabled until you save settings.</Text>
-        <Button title="Go to Settings" onPress={() => Alert.alert('Please save settings first!')} />
+        <Button title="Go to Settings" onPress={() => router.push('/settings')} />
       </View>
     );
   }
 
 
-  const monthOptions = getMonthOptions();
-  const currentIndex = monthOptions.findIndex(m => m.value === selectedMonth);
+  const monthOptions = getMonthOptions(selectedMonth);
+  // currentIndex is always the middle one (6) because we generate +/- 6
+  // But we don't rely on index for prev/next anymore
+
   const goPrevMonth = () => {
-    if (currentIndex > 0) setSelectedMonth(monthOptions[currentIndex - 1].value);
+    const [y, m] = selectedMonth.split('-').map(Number);
+    const prevDate = new Date(y, m - 1 - 1, 1);
+    setSelectedMonth(`${prevDate.getFullYear()}-${prevDate.getMonth() + 1}`);
   };
   const goNextMonth = () => {
-    if (currentIndex < monthOptions.length - 1) setSelectedMonth(monthOptions[currentIndex + 1].value);
+    const [y, m] = selectedMonth.split('-').map(Number);
+    const nextDate = new Date(y, m - 1 + 1, 1);
+    setSelectedMonth(`${nextDate.getFullYear()}-${nextDate.getMonth() + 1}`);
   };
 
   // Theme colors
@@ -99,35 +114,33 @@ export default function MonthlyViewScreen() {
     border: colorScheme === 'dark' ? '#444' : '#eee',
   };
   return (
-    <View style={[styles.container, { backgroundColor: theme.bg }]}> 
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
       {/* Banner ad above month selector */}
-      <View style={{ marginHorizontal: 12, marginTop: 12 }}>
+      <View style={{ marginHorizontal: 12, marginTop: 20 }}>
         {Platform.OS !== 'web' && AdManager.isAdMobAvailable() ? (
           <AdManager.Banner style={styles.bannerAd} />
         ) : (
           <View style={styles.bannerAd}><Text style={{ color: theme.fg }}>Banner Ad Here</Text></View>
         )}
       </View>
-      <View style={[styles.dropdownRow, { backgroundColor: theme.barBg, borderRadius: 12, margin: 12, padding: 12 }]}> 
+      <View style={[styles.dropdownRow, { backgroundColor: theme.barBg, borderRadius: 12, margin: 12, padding: 12 }]}>
         <TouchableOpacity
-          style={[styles.monthNavBtn, { backgroundColor: theme.bg, borderColor: theme.border, opacity: currentIndex === 0 ? 0.5 : 1 }]}
+          style={[styles.monthNavBtn, { backgroundColor: theme.bg, borderColor: theme.border }]}
           onPress={goPrevMonth}
-          disabled={currentIndex === 0}
         >
           <Text style={[styles.monthNavText, { color: theme.fg }]}>←</Text>
         </TouchableOpacity>
-        <View style={[styles.monthDropdown, { marginHorizontal: 12 }]}> 
-          <RNPickerSelect
+        <View style={[styles.monthDropdown, { marginHorizontal: 12 }]}>
+          <JSFallbackPicker
             onValueChange={setSelectedMonth}
             items={monthOptions}
             value={selectedMonth}
-            style={{ inputIOS: { color: theme.fg, backgroundColor: theme.bg, fontWeight: 'bold', textAlign: 'center', padding: 12, borderRadius: 8 }, inputAndroid: { color: theme.fg, backgroundColor: theme.bg, fontWeight: 'bold', textAlign: 'center', padding: 12, borderRadius: 8 } }}
+            inputStyle={{ backgroundColor: theme.bg, color: theme.fg }}
           />
         </View>
         <TouchableOpacity
-          style={[styles.monthNavBtn, { backgroundColor: theme.bg, borderColor: theme.border, opacity: currentIndex === monthOptions.length - 1 ? 0.5 : 1 }]}
+          style={[styles.monthNavBtn, { backgroundColor: theme.bg, borderColor: theme.border }]}
           onPress={goNextMonth}
-          disabled={currentIndex === monthOptions.length - 1}
         >
           <Text style={[styles.monthNavText, { color: theme.fg }]}>→</Text>
         </TouchableOpacity>
@@ -146,7 +159,7 @@ export default function MonthlyViewScreen() {
           colorScheme={colorScheme}
         />
       </ScrollView>
-      <View style={[styles.footer, { backgroundColor: theme.barBg, borderColor: theme.border }]}> 
+      <View style={[styles.footer, { backgroundColor: theme.barBg, borderColor: theme.border }]}>
         <Text style={[styles.footerText, { color: theme.fg }]}>Total Volume: {totalVolume} {settings.unit}</Text>
         <Text style={[styles.footerText, { color: theme.fg }]}>Total Cost: {settings.currencySymbol}{totalCost.toFixed(2)}</Text>
       </View>

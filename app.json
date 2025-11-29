@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "milkmonthlycalculator",
+    "name": "Milk Monthly Expense Calendar",
     "slug": "milkmonthlycalculator",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -34,6 +34,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-2795699587731133~1198441061",
+          "iosAppId": "ca-app-pub-2795699587731133~1198441061"
+        }
       ]
     ],
     "experiments": {
@@ -45,9 +52,5 @@
         "projectId": "2d8243de-bd6d-4da3-bad4-07a473a8cb2c"
       }
     }
-  },
-      "react-native-google-mobile-ads": {
-    "android_app_id": "ca-app-pub-2795699587731133~1198441061",
-    "ios_app_id": "ca-app-pub-2795699587731133~1198441061"
   }
 }

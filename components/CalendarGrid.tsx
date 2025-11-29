@@ -44,9 +44,9 @@ export default function CalendarGrid({ month, calendarData, settings, setCalenda
     setSelectedDate(dateKey);
     setEditVolume(String(calendarData[dateKey]?.volume ?? settings.defaultVolume));
     setEditCost(String(calendarData[dateKey]?.cost ?? settings.costPerVolume));
-  // Scroll the week containing this day into view before opening modal
-  scrollToDay(day);
-  setModalVisible(true);
+    // Scroll the week containing this day into view before opening modal
+    scrollToDay(day);
+    setModalVisible(true);
   };
 
   const saveEdit = () => {
@@ -89,15 +89,18 @@ export default function CalendarGrid({ month, calendarData, settings, setCalenda
   }, [month]);
 
   return (
-    <View style={[styles.grid, { backgroundColor: theme.bg }]}> 
+    <View style={[styles.grid, { backgroundColor: theme.bg }]}>
       {/* Render header based on weekdayStart */}
       <View style={styles.headerRow}>
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+        {(settings.weekdayStart === 'monday'
+          ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+          : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+        ).map(day => (
           <Text style={[styles.headerCell, { color: theme.fg }]} key={day}>{day}</Text>
         ))}
       </View>
       {/* Render days for selected month */}
-  <ScrollView ref={(r) => { scrollRef.current = r; }} style={styles.daysRow} contentContainerStyle={{ paddingBottom: 20 }}>
+      <ScrollView ref={(r) => { scrollRef.current = r; }} style={styles.daysRow} contentContainerStyle={{ paddingBottom: 20 }}>
         {(() => {
           // Build array of all cells (empty + days)
           const cells = [];
@@ -141,14 +144,18 @@ export default function CalendarGrid({ month, calendarData, settings, setCalenda
       </ScrollView>
       <Modal visible={modalVisible} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.modalBg }]}> 
+          <View style={[styles.modalContent, { backgroundColor: theme.modalBg }]}>
             <Text style={[styles.modalTitle, { color: theme.fg }]}>{selectedDate ? `${selectedDate}` : ''}</Text>
             <Text style={{ color: theme.fg }}>Volume ({settings.unit}):</Text>
             <TextInput
               style={[styles.input, { color: theme.fg, borderColor: theme.border, backgroundColor: theme.bg }]}
               keyboardType="decimal-pad"
               value={editVolume}
-              onChangeText={setEditVolume}
+              onChangeText={value => {
+                if (/^\d*\.?\d*$/.test(value)) {
+                  setEditVolume(value);
+                }
+              }}
               placeholderTextColor={theme.volume}
             />
             <Text style={{ color: theme.fg }}>Cost ({settings.currencySymbol}):</Text>
@@ -156,7 +163,11 @@ export default function CalendarGrid({ month, calendarData, settings, setCalenda
               style={[styles.input, { color: theme.fg, borderColor: theme.border, backgroundColor: theme.bg }]}
               keyboardType="decimal-pad"
               value={editCost}
-              onChangeText={setEditCost}
+              onChangeText={value => {
+                if (/^\d*\.?\d*$/.test(value)) {
+                  setEditCost(value);
+                }
+              }}
               placeholderTextColor={theme.cost}
             />
             <View style={styles.modalButtons}>
@@ -174,7 +185,7 @@ const styles = StyleSheet.create({
   grid: { padding: 8 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between' },
   headerCell: { flex: 1, textAlign: 'center', fontWeight: 'bold', color: '#222' },
-  daysRow: { },
+  daysRow: {},
   weekRow: { flexDirection: 'row' },
   dayCell: { width: '14%', aspectRatio: 1, margin: 2, backgroundColor: '#f9f9f9', alignItems: 'center', justifyContent: 'center', borderRadius: 4 },
   dayText: { color: '#222', fontWeight: 'bold' },

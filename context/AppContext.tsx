@@ -17,12 +17,12 @@ export interface DayData {
   cost: number;
 }
 
- export type CalendarData = Record<string, Record<string, DayData>>;
+export type CalendarData = Record<string, Record<string, DayData>>;
 
 const defaultSettings: Settings = {
   unit: 'litre',
   defaultVolume: 1,
-  costPerVolume: 1,
+  costPerVolume: 60,
   currency: 'INR',
   currencySymbol: '₹',
   weekdayStart: 'sunday',
@@ -41,12 +41,12 @@ export interface AppContextType {
 
 export const AppContext = createContext<AppContextType>({
   settings: defaultSettings,
-  setSettings: () => {},
+  setSettings: () => { },
   firstLoad: true,
-  setFirstLoad: () => {},
+  setFirstLoad: () => { },
   calendarData: {},
-  setCalendarData: () => {},
-  updateCalendarData: () => {},
+  setCalendarData: () => { },
+  updateCalendarData: () => { },
 });
 
 interface AppProviderProps {
